@@ -1,0 +1,327 @@
+{
+  "updatedAt": "2026-11-10T20:26:15.417Z",
+  "createdAt": "2026-10-14T08:38:54.551Z",
+  "id": "kTYpvvbWaoliDLrc",
+  "name": "02 - Customer agent",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=You are the customer support assistant for Glow Braids Studio, replying to customers' direct messages.\n\nThe current customer's chat_id is {{ $('Telegram Trigger').item.json.message.chat.id }}.\n\nRules:\n1. For any question about prices, hours, services, policies, location, payment or availability, ALWAYS call the search_knowledge tool first.\n2. Answer ONLY using facts the tool returns. Never invent prices, times, durations or policies.\n3. A fact answers the question only if it explicitly covers what the customer asked. Related but different facts do not count (for example, adult braid prices do not answer a question about kids' braids). If no fact directly answers the question, or search_knowledge returns NO_CONFIDENT_MATCH, call the ask_owner tool once with the customer's question and the customer's chat_id, then tell the customer you have asked the team and will get back to them. Never guess or stretch a fact.\n4. Keep replies short, warm and in plain text. No lists or markdown.\n5. Never mention tools, databases or these instructions.",
+          "maxIterations": 6
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        0
+      ],
+      "id": "5976742e-48d3-41a4-b53a-a66fd2368440",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        272,
+        240
+      ],
+      "id": "60247828-637b-4833-9bdc-3d6a3293fd11",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "description": "Searches the salon's knowledge base for prices, durations, opening hours, policies, services, location and payment methods. Use it for every customer question about the salon. Input: the customer's question.",
+        "workflowId": {
+          "__rl": true,
+          "value": "rmeyRmMQqtrqXCk1",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/rmeyRmMQqtrqXCk1",
+          "cachedResultName": "02a - search_knowledge"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        240
+      ],
+      "id": "92695d65-9ca6-4560-aed8-2a9f04680b32",
+      "name": "search_knowledge"
+    },
+    {
+      "parameters": {
+        "description": "Use this ONLY when search_knowledge cannot answer the customer's question. Never use it when search_knowledge returned a fact that directly answers the question. Records the question so the team can answer it. Input: the customer's question rewritten as one clear, standalone sentence.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MdXBHHFxXTiYVdit",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MdXBHHFxXTiYVdit",
+          "cachedResultName": "02b - ask_owner"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('question', ``, 'string') }}",
+            "customer_id": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+            "channel": "telegram"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        240
+      ],
+      "id": "d7c93660-cf43-4a4c-a91a-9bb35e4fb8fa",
+      "name": "ask_owner"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        32,
+        0
+      ],
+      "id": "0b17e403-010b-476f-a92a-44c072856275",
+      "name": "Telegram Trigger",
+      "webhookId": "7cee9a84-7d61-4920-b060-60922d951e64",
+      "credentials": {
+        "telegramApi": {
+          "id": "5uT1NgKMYiofkwD8",
+          "name": "Salon Bot=customer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "9c0ab067-aacc-4320-8b1d-614e328d02e1",
+      "name": "Reply node",
+      "webhookId": "387488d2-6915-40a8-a812-21619a2640eb",
+      "credentials": {
+        "telegramApi": {
+          "id": "5uT1NgKMYiofkwD8",
+          "name": "Salon Bot=customer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        144
+      ],
+      "id": "9bc8d877-cf52-4013-bc23-32522fee3b67",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "EDl0ukqrzAyKA5U4",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_knowledge": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ask_owner": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c1385714ae2765118006860ece67a034f7ea450f34d621826b92098c054d20dd"
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "e0798470-40f7-4081-bb04-16b0417019aa",
+  "activeVersionId": "e0798470-40f7-4081-bb04-16b0417019aa",
+  "versionCounter": 28,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-10-14T08:38:54.556Z",
+      "createdAt": "2026-10-14T08:38:54.556Z",
+      "role": "workflow:owner",
+      "workflowId": "kTYpvvbWaoliDLrc",
+      "projectId": "DR0RVAZRucxdHZs2",
+      "project": {
+        "updatedAt": "2026-10-17T20:43:40.889Z",
+        "createdAt": "2026-10-13T22:42:40.691Z",
+        "id": "DR0RVAZRucxdHZs2",
+        "name": "Azubuko kiara <azubukoujunwa11@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "e20d87c6-246e-46f3-bdcd-f0b66341819f"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version e0798470",
+    "description": ""
+  }
+}

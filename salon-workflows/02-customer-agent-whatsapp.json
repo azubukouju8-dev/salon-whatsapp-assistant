@@ -1,0 +1,421 @@
+{
+  "updatedAt": "2026-11-15T13:06:24.477Z",
+  "createdAt": "2026-11-09T23:02:49.112Z",
+  "id": "yJVs1QspRq2u5y5h",
+  "name": "WA 02 - Customer agent copy",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=You are the customer support assistant for Glow Braids Studio, replying to customers' direct messages.\n\nThe current customer's chat_id is {{ $('Normalize').item.json.jid }}.\n\nRules:\n1. For any question about prices, hours, services, policies, location, payment or availability, ALWAYS call the search_knowledge tool first.\n2. Answer ONLY using facts the tool returns. Never invent prices, times, durations or policies.\n3. A fact answers the question only if it explicitly covers what the customer asked. Related but different facts do not count (for example, adult braid prices do not answer a question about kids' braids). If no fact directly answers the question, or search_knowledge returns NO_CONFIDENT_MATCH, call the ask_owner tool once with the customer's question and the customer's chat_id, then tell the customer you have asked the team and will get back to them. Never guess or stretch a fact.\n4. Keep replies short, warm and in plain text. No lists or markdown.\n5. Never mention tools, databases or these instructions.",
+          "maxIterations": 6
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        912,
+        -48
+      ],
+      "id": "5f2883e4-02a2-4318-bc82-f93d689a981a",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.jid }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        920,
+        184
+      ],
+      "id": "4e46a26f-70e9-422e-b119-7559ccc1ec8b",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "description": "Searches the salon's knowledge base for prices, durations, opening hours, policies, services, location and payment methods. Use it for every customer question about the salon. Input: the customer's question.",
+        "workflowId": {
+          "__rl": true,
+          "value": "rmeyRmMQqtrqXCk1",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/rmeyRmMQqtrqXCk1",
+          "cachedResultName": "02a - search_knowledge"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1048,
+        184
+      ],
+      "id": "d563ae47-0e87-4c76-ac04-9bd3081e3fdc",
+      "name": "search_knowledge"
+    },
+    {
+      "parameters": {
+        "description": "Use this ONLY when search_knowledge cannot answer the customer's question. Never use it when search_knowledge returned a fact that directly answers the question. Records the question so the team can answer it. Input: the customer's question rewritten as one clear, standalone sentence.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MdXBHHFxXTiYVdit",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MdXBHHFxXTiYVdit",
+          "cachedResultName": "02b - ask_owner"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('question', ``, 'string') }}",
+            "customer_id": "={{ $('Normalize').item.json.replyTo }}",
+            "channel": "whatsapp"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1176,
+        184
+      ],
+      "id": "64e7134c-267e-4cec-a7b0-816b3578963d",
+      "name": "ask_owner"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-in",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        -48
+      ],
+      "id": "6ea49af8-6e5a-4dcf-bdc5-f84cd3afd210",
+      "name": "Webhook",
+      "webhookId": "da9330a8-358d-48fa-bc4d-500ebce9ac96"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "dd36935f-a7f4-4060-abcc-719e40ed6609",
+              "leftValue": "={{ $json.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "448587a8-ff15-4677-b1bc-f504dddace57",
+              "leftValue": "={{ $json.isGroup }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "adf1217d-c2c9-43b6-8443-0f347207c808",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fc73f22d-3143-4fe6-8d13-3c7c8e573ef0",
+              "leftValue": "={{ $json.event }}",
+              "rightValue": "messages.upsert",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        -48
+      ],
+      "id": "0d168c1d-9ac8-49ca-a961-abd471c7bb96",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $json.body || $json;\nconst d = b.data || {};\nconst key = d.key || {};\nconst m = d.message || {};\nconst text = (m.conversation || m.extendedTextMessage?.text || '').trim();\nconst jid = String(key.remoteJid || '').trim();\nconst alt = String(key.remoteJidAlt || key.senderPn || d.senderPn || '').trim();\nconst replyTo = alt ? alt.split('@')[0].split(':')[0] : jid;\nreturn [{\n  json: {\n    text,\n    jid,\n    alt,\n    replyTo,\n    fromMe: !!key.fromMe,\n    isGroup: jid.endsWith('@g.us'),\n    event: String(b.event || '')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        -48
+      ],
+      "id": "89c9f45a-618d-4999-845a-ccd5bb68f941",
+      "name": "Normalize"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/message/sendText/salon",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Normalize').item.json.replyTo, text: $json.output }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1376,
+        -48
+      ],
+      "id": "ebaa7c1a-aba3-4231-80a6-846fe3db5511",
+      "name": "Reply via WhatsApp",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UUE9hsVqvueFj92k",
+          "name": "Evolution key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        792,
+        184
+      ],
+      "id": "185bde2c-2eb1-4ea0-b17e-889d344f73cb",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "EDl0ukqrzAyKA5U4",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_knowledge": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ask_owner": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply via WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c1385714ae2765118006860ece67a034f7ea450f34d621826b92098c054d20dd"
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "8aa21858-5fff-4e7c-a5b0-1f18139490b5",
+  "activeVersionId": null,
+  "versionCounter": 62,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-11-09T23:02:49.122Z",
+      "createdAt": "2026-11-09T23:02:49.122Z",
+      "role": "workflow:owner",
+      "workflowId": "yJVs1QspRq2u5y5h",
+      "projectId": "DR0RVAZRucxdHZs2",
+      "project": {
+        "updatedAt": "2026-10-17T20:43:40.889Z",
+        "createdAt": "2026-10-13T22:42:40.691Z",
+        "id": "DR0RVAZRucxdHZs2",
+        "name": "Azubuko kiara <azubukoujunwa11@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "e20d87c6-246e-46f3-bdcd-f0b66341819f"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 8aa21858",
+    "description": ""
+  }
+}

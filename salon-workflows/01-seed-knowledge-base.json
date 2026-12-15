@@ -1,0 +1,177 @@
+{
+  "updatedAt": "2026-11-07T22:02:39.686Z",
+  "createdAt": "2026-10-14T08:38:54.533Z",
+  "id": "anR6gX8FoXlAIlKb",
+  "name": "01 - Seed knowledge base.",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a5348493-b7c5-473d-9746-2391265875a6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "const facts = [\n  { category: \"hours\", content: \"Glow Braids Studio is open Tuesday to Saturday, 9am to 7pm. We are closed on Sundays and Mondays.\" },\n  { category: \"price\", content: \"Knotless braids (medium) cost $180 and take about 5 to 6 hours.\" },\n  { category: \"price\", content: \"Box braids (medium) cost $150 and take about 4 to 5 hours.\" },\n  { category: \"price\", content: \"Straight-back cornrows start at $60 and take about 1.5 to 2 hours.\" },\n  { category: \"price\", content: \"A silk press costs $85 and takes about 2 hours.\" },\n  { category: \"policy\", content: \"A 30% deposit is required to book. It is non-refundable but can be moved once with 48 hours notice.\" },\n  { category: \"policy\", content: \"Clients who arrive more than 20 minutes late may be rescheduled and lose their deposit.\" },\n  { category: \"service\", content: \"We can supply braiding hair for an extra $25, or clients can bring their own.\" },\n  { category: \"location\", content: \"The studio is at 12 Example Street, Springfield, with free parking behind the building.\" },\n  { category: \"payment\", content: \"We accept cash, card and bank transfer. Tips are not included in prices.\" }\n];\nreturn facts.map(f => ({ json: f }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3d853952-53a1-4d7c-b859-ba493fdf85c0",
+      "name": "Salon facts"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"models/gemini-embedding-001\", content: { parts: [{ text: $json.content }] }, taskType: \"RETRIEVAL_DOCUMENT\", outputDimensionality: 1536 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "7a903cf6-0153-40e9-87d7-ab9e146fec47",
+      "name": "Embed fact",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "705XnO6Vxqm7l2ho",
+          "name": "Gemini key (query)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/knowledge",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $('Salon facts').item.json.content, category: $('Salon facts').item.json.category, source: \"seed\", embedding: JSON.stringify($json.embedding.values) }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "fe86cddf-8608-4355-95c0-484c38b20483",
+      "name": "Save to knowledge",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fRrTwJHoUiyqdav2",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Salon facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salon facts": {
+      "main": [
+        [
+          {
+            "node": "Embed fact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed fact": {
+      "main": [
+        [
+          {
+            "node": "Save to knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "c1385714ae2765118006860ece67a034f7ea450f34d621826b92098c054d20dd"
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "5d818662-fbce-49c9-bb40-cdec86c07fc8",
+  "activeVersionId": null,
+  "versionCounter": 3,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-10-14T08:38:54.542Z",
+      "createdAt": "2026-10-14T08:38:54.542Z",
+      "role": "workflow:owner",
+      "workflowId": "anR6gX8FoXlAIlKb",
+      "projectId": "DR0RVAZRucxdHZs2",
+      "project": {
+        "updatedAt": "2026-10-17T20:43:40.889Z",
+        "createdAt": "2026-10-13T22:42:40.691Z",
+        "id": "DR0RVAZRucxdHZs2",
+        "name": "Azubuko kiara <azubukoujunwa11@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "e20d87c6-246e-46f3-bdcd-f0b66341819f"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

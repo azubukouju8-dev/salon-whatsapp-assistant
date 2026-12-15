@@ -1,0 +1,181 @@
+{
+  "updatedAt": "2026-11-07T22:02:39.686Z",
+  "createdAt": "2026-10-14T08:38:54.562Z",
+  "id": "rmeyRmMQqtrqXCk1",
+  "name": "02a - search_knowledge",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "193aa25e-319f-4145-a900-95dc0fe293f0",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"models/gemini-embedding-001\", content: { parts: [{ text: $json.query }] }, taskType: \"RETRIEVAL_QUERY\", outputDimensionality: 1536 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "226ab68b-3a35-4918-9143-5552df0c94ef",
+      "name": "Embed question",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "705XnO6Vxqm7l2ho",
+          "name": "Gemini key (query)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/match_knowledge",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query_embedding: JSON.stringify($json.embedding.values), match_count: 4 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "37f189ef-90bb-4c17-8831-7e19dd52308f",
+      "name": "Search knowledge",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fRrTwJHoUiyqdav2",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const MIN_SIMILARITY = 0.5; // only drops clearly unrelated facts\nconst rows = $input.all()\n  .map(i => i.json)\n  .filter(r => r.content && r.similarity >= MIN_SIMILARITY);\n\nif (rows.length === 0) {\n  return [{ json: { result: \"NO_CONFIDENT_MATCH\" } }];\n}\n\nconst text = \"Closest facts found. They may NOT answer the question. Use a fact only if it directly covers what was asked:\\n\" +\n  rows.map(r => `- ${r.content}`).join(\"\\n\");\nreturn [{ json: { result: text } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d354da01-a1d6-4d6f-bfbc-d28b26e6d81a",
+      "name": "Format results"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Embed question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed question": {
+      "main": [
+        [
+          {
+            "node": "Search knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search knowledge": {
+      "main": [
+        [
+          {
+            "node": "Format results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "c1385714ae2765118006860ece67a034f7ea450f34d621826b92098c054d20dd"
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "5db965f0-2a9a-4867-9ad1-96894d7061bd",
+  "activeVersionId": "5db965f0-2a9a-4867-9ad1-96894d7061bd",
+  "versionCounter": 3,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-10-14T08:38:54.566Z",
+      "createdAt": "2026-10-14T08:38:54.566Z",
+      "role": "workflow:owner",
+      "workflowId": "rmeyRmMQqtrqXCk1",
+      "projectId": "DR0RVAZRucxdHZs2",
+      "project": {
+        "updatedAt": "2026-10-17T20:43:40.889Z",
+        "createdAt": "2026-10-13T22:42:40.691Z",
+        "id": "DR0RVAZRucxdHZs2",
+        "name": "Azubuko kiara <azubukoujunwa11@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "e20d87c6-246e-46f3-bdcd-f0b66341819f"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 5db965f0",
+    "description": ""
+  }
+}

@@ -1,0 +1,554 @@
+{
+  "updatedAt": "2026-11-11T01:50:47.609Z",
+  "createdAt": "2026-10-14T08:38:54.604Z",
+  "id": "2L2dIhbdenJRlVAS",
+  "name": "03 - Owner router",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        -160
+      ],
+      "id": "ac4b4dd2-e94a-431d-bdc5-013678750744",
+      "name": "Telegram Trigger",
+      "webhookId": "d4226e3f-fa98-46c2-a095-a845a798a9d5",
+      "credentials": {
+        "telegramApi": {
+          "id": "epkYVcBN7AiNn6Tf",
+          "name": "salon=owner Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $json.message || {};\nconst replied = msg.reply_to_message || {};\nconst repliedText = replied.text || replied.caption || '';\nconst match = repliedText.match(/Q#\\s*(\\d+)/i);\nreturn [{\n  json: {\n    owner_chat_id: msg.chat?.id,\n    answer: msg.text || '',\n    q_id: match ? Number(match[1]) : null,\n    debug: repliedText ? 'reply text found' : 'no reply_to_message'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        -160
+      ],
+      "id": "307cd764-c2b3-46b5-9d01-49563abf0663",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c5f532ac-2b69-4cd1-80d9-29ad50e99f6f",
+              "leftValue": "={{ $json.owner_chat_id }}",
+              "rightValue": OWNER_TELEGRAM_CHAT_ID,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -160
+      ],
+      "id": "e6fb1893-b943-4acb-bdb2-5745e88daa45",
+      "name": "Is the owner?”"
+    },
+    {
+      "parameters": {
+        "url": "=https://YOUR-PROJECT.supabase.co/rest/v1/pending_questions?id=eq.{{ $json.q_id }}&select=*",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        -160
+      ],
+      "id": "61a1cb6b-7439-45c8-9b55-a57e9f9a1dc5",
+      "name": "Get question",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fRrTwJHoUiyqdav2",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e0327606-d73e-434a-8001-9dffd0f86ee3",
+              "leftValue": "={{ $json.q_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        -160
+      ],
+      "id": "4eed6049-966f-4397-aecc-eb69d5a5bd0f",
+      "name": "is it a reply?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ String($json.customer_id).trim() }}",
+        "text": "={{ $('Code in JavaScript').item.json.answer }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        -64
+      ],
+      "id": "8a30a38a-a919-466b-8ea0-ae9d2c313bb6",
+      "name": "Send answer to customer",
+      "webhookId": "4bcf187e-16f3-47a0-9a70-02c58940c13e",
+      "credentials": {
+        "telegramApi": {
+          "id": "5uT1NgKMYiofkwD8",
+          "name": "Salon Bot=customer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://YOUR-PROJECT.supabase.co/rest/v1/pending_questions?id=eq.{{ $('Code in JavaScript').item.json.q_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'answered', answer: $('Code in JavaScript').item.json.answer, answered_at: new Date().toISOString() }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        -160
+      ],
+      "id": "862cdafc-02b4-4a89-97ab-770a4bfabd26",
+      "name": "Mark answered",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fRrTwJHoUiyqdav2",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Code in JavaScript').item.json.owner_chat_id }}",
+        "text": "=sent to the customer for Q#{{ $('Code in JavaScript').item.json.q_id }}.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        -160
+      ],
+      "id": "2d8e3f1e-d29f-44d1-8116-e4890e8f06dd",
+      "name": "Confirm to owner",
+      "webhookId": "f374cfba-bcf7-4351-80f9-fa45ecdcb1af",
+      "credentials": {
+        "telegramApi": {
+          "id": "epkYVcBN7AiNn6Tf",
+          "name": "salon=owner Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"models/gemini-embedding-001\", content: { parts: [{ text: $('Write fact').item.json.fact_text }] }, taskType: \"RETRIEVAL_DOCUMENT\", outputDimensionality: 1536 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        -160
+      ],
+      "id": "b68df7fb-a295-467d-9926-27508dc0fd74",
+      "name": "Embed fact",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "705XnO6Vxqm7l2ho",
+          "name": "Gemini key (query)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/knowledge",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $('Write fact').item.json.fact_text, category: 'owner_answer', source: 'owner_answer', embedding: JSON.stringify($('Embed fact').item.json.embedding.values) }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        -160
+      ],
+      "id": "96e1a39d-95f7-4b1c-b2b8-78aac29ce109",
+      "name": "Save to knowledge",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fRrTwJHoUiyqdav2",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3a23aaf8-ad22-41d8-9fc2-e077d9396495",
+              "name": "fact_text",
+              "value": "=Q: {{ $('Get question').item.json.question }} A: {{ $('Code in JavaScript').item.json.answer }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        -160
+      ],
+      "id": "85986b2c-ffa2-4910-ba21-5cf68470f266",
+      "name": "Write fact"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b08af949-532d-493b-bb0a-7d12a1485238",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "whatsapp",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        -160
+      ],
+      "id": "895bc461-8ee2-470a-9aff-4d35c432e647",
+      "name": "Is WhatsApp?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/message/sendText/salon",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: String($json.customer_id).trim(), text: $('Code in JavaScript').item.json.answer }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        -256
+      ],
+      "id": "a005d28a-94ac-41cc-b85d-329d7cdf7dc4",
+      "name": "Send answer via WhatsApp",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UUE9hsVqvueFj92k",
+          "name": "Evolution key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Is the owner?”",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the owner?”": {
+      "main": [
+        [
+          {
+            "node": "is it a reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is it a reply?": {
+      "main": [
+        [
+          {
+            "node": "Get question",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get question": {
+      "main": [
+        [
+          {
+            "node": "Is WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send answer to customer": {
+      "main": [
+        [
+          {
+            "node": "Mark answered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark answered": {
+      "main": [
+        [
+          {
+            "node": "Write fact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm to owner": {
+      "main": [
+        []
+      ]
+    },
+    "Embed fact": {
+      "main": [
+        [
+          {
+            "node": "Save to knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to knowledge": {
+      "main": [
+        [
+          {
+            "node": "Confirm to owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write fact": {
+      "main": [
+        [
+          {
+            "node": "Embed fact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Send answer via WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send answer to customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send answer via WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Mark answered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "c1385714ae2765118006860ece67a034f7ea450f34d621826b92098c054d20dd",
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "ce2f60e7-8d89-47da-a9e9-5e9b668a452a",
+  "activeVersionId": null,
+  "versionCounter": 112,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-10-14T08:38:54.610Z",
+      "createdAt": "2026-10-14T08:38:54.610Z",
+      "role": "workflow:owner",
+      "workflowId": "2L2dIhbdenJRlVAS",
+      "projectId": "DR0RVAZRucxdHZs2",
+      "project": {
+        "updatedAt": "2026-10-17T20:43:40.889Z",
+        "createdAt": "2026-10-13T22:42:40.691Z",
+        "id": "DR0RVAZRucxdHZs2",
+        "name": "Azubuko kiara <azubukoujunwa11@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "e20d87c6-246e-46f3-bdcd-f0b66341819f"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version ce2f60e7",
+    "description": ""
+  }
+}
